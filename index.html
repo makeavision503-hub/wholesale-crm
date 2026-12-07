@@ -531,6 +531,42 @@ function heroPanel(rec) {
     ${rec.notes ? `<div style="font-size:13px;margin-top:4px"><b>Notes:</b> ${esc(rec.notes)}</div>` : ''}
   </div>`;
 }
+function dealHeroPanel(deal) {
+  const addr = deal.address || '';
+  const links = propertyLinks(addr);
+  const aLink = assessorLink(deal.county, deal.parcelId);
+  if (aLink) links.unshift({ icon: '🏛️', label: (deal.county || '') + ' Assessor', url: aLink });
+  const seller = deal.sellerId ? S.sellers.find(x => x.id === deal.sellerId) : null;
+  const phones = String((seller && seller.phone) || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  const emails = String((seller && seller.email) || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  const sellerName = (seller && seller.name) || deal.sellerName || '';
+  const mailing = seller && seller.mailing && seller.mailing !== addr ? seller.mailing : '';
+  const uw = calcDeal(deal);
+  const fee = uw.fee != null ? money(uw.fee) : '—';
+  const margin = uw.margin != null ? (uw.margin * 100).toFixed(1) + '%' : '—';
+  const cheatSheet = `<div class="call-cheat" style="background:#0f766e;color:#fff;border-radius:10px;padding:12px 14px;margin-bottom:12px">
+    <div style="font-weight:700;font-size:13px;letter-spacing:.05em;margin-bottom:8px">📋 DEAL CHEAT SHEET</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:14px">
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Assignment fee</span><br><b style="font-size:17px">${fee}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Margin</span><br><b style="font-size:17px">${margin}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Contract price</span><br><b>${deal.contract ? money(deal.contract) : '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Assign price</span><br><b>${deal.assign ? money(deal.assign) : '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">ARV</span><br><b>${money(deal.arv) || '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Status</span><br><b>${esc(deal.status || '')}</b></div>
+    </div>
+  </div>`;
+  return `<div class="prop-hero">
+    ${cheatSheet}
+    <h3>${esc(addr)}</h3>
+    <div class="prop-meta">${[deal.county ? deal.county + ' County' : '', deal.parcelId ? 'Parcel: ' + deal.parcelId : '', deal.yearBuilt ? 'Built ' + deal.yearBuilt : '', deal.sqft ? deal.sqft + ' sqft' : '', deal.beds ? deal.beds + ' bed' : '', deal.baths ? deal.baths + ' bath' : ''].filter(Boolean).join(' &middot; ')}</div>
+    <div class="prop-links">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${l.icon} ${esc(l.label)}</a>`).join('')}</div>
+    <div class="prop-contact">
+      <div class="cbox"><div class="clabel">Seller</div><div class="cval">${esc(sellerName || 'Unknown')}</div>${mailing ? `<div class="clabel" style="margin-top:6px">Mailing</div><div class="cval" style="font-size:13px">${esc(mailing)}</div>` : ''}</div>
+      <div class="cbox"><div class="clabel">Phone</div>${phones.length ? phones.map(ph => `<div class="cval"><a href="tel:${esc(ph)}">${esc(ph)}</a></div><div class="cact"><a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a></div>`).join('') : '<div class="cval" style="color:var(--mute)">No phone on seller record</div>'}</div>
+      <div class="cbox"><div class="clabel">Email</div>${emails.length ? emails.map(em => `<div class="cval"><a href="mailto:${esc(em)}">${esc(em)}</a></div>`).join('') : '<div class="cval" style="color:var(--mute)">No email on seller record</div>'}</div>
+    </div>
+  </div>`;
+}
 function prospectView(p) {
   const touches = Object.values(TOUCH_KEYS).reduce((a, k) => a + (Number(p[k]) || 0), 0);
   const followDue = !!(p.nextFollow && OPEN_P(p.status) && pd(p.nextFollow) <= today0());
@@ -960,7 +996,7 @@ function openForm(ent, id) {
         <div class="ctl"><select id="lg_out"><option value="">Outcome…</option>${OUTCOMES.map(o => `<option>${esc(o)}</option>`).join('')}</select><input id="lg_note" placeholder="Note (optional)"></div>
         <div id="logbox"></div>
       </div>`;
-  const hero = (ent === 'prospects' && id) ? heroPanel(rec) : '';
+  const hero = (ent === 'prospects' && id) ? heroPanel(rec) : (ent === 'deals' && id) ? dealHeroPanel(rec) : '';
   $('#sheet').innerHTML = `
     <h2>${id ? 'Edit' : 'New'} ${E.label.toLowerCase()}</h2>
     ${hero}
