@@ -539,10 +539,13 @@ function dealHeroPanel(deal) {
   const seller = (deal.sellerId ? S.sellers.find(x => x.id === deal.sellerId) : null)
     || S.sellers.find(x => x.address && addr && x.address.trim().toLowerCase() === addr.trim().toLowerCase())
     || null;
-  const phones = String((seller && seller.phone) || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
-  const emails = String((seller && seller.email) || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
-  const sellerName = (seller && seller.name) || deal.sellerName || '';
-  const mailing = seller && seller.mailing && seller.mailing !== addr ? seller.mailing : '';
+  const prospect = S.prospects.find(x => x.address && addr && x.address.trim().toLowerCase() === addr.trim().toLowerCase()) || null;
+  const rawPhone = (seller && seller.phone) || (prospect && prospect.phone) || '';
+  const rawEmail = (seller && seller.email) || (prospect && prospect.email) || '';
+  const phones = String(rawPhone).split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  const emails = String(rawEmail).split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  const sellerName = (seller && seller.name) || (prospect && prospect.owner) || deal.sellerName || '';
+  const mailing = (seller && seller.mailing && seller.mailing !== addr ? seller.mailing : '') || (prospect && prospect.mailing && prospect.mailing !== addr ? prospect.mailing : '');
   const uw = calcDeal(deal);
   const fee = uw.fee != null ? money(uw.fee) : '—';
   const margin = uw.margin != null ? (uw.margin * 100).toFixed(1) + '%' : '—';
