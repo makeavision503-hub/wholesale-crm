@@ -270,7 +270,7 @@ async function writeCloud() {
   setCloudStatus('Saving shared CRM…');
   try {
     const headers = { 'Content-Type': 'application/json' };
-    if (cloudEtag) headers['If-Match'] = cloudEtag; else headers['If-None-Match'] = '*';
+    if (cloudEtag) headers['X-CRM-If-Match'] = cloudEtag; else headers['X-CRM-If-None-Match'] = '*';
     const response = await fetch('/.netlify/functions/crm-data', { method: 'PUT', headers, body: snapshot, cache: 'no-store' });
     if (response.status === 409 || response.status === 412) {
       cloudBusy = false; cloudReady = false; cloudPending = false;
