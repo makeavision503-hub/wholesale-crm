@@ -89,6 +89,23 @@ h3.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;text-transform:uppercase;
 .qlog input,.qlog select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;min-width:0}
 .qlog input{flex:1;min-width:140px}
 .logrow{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+.prop-hero{background:var(--bg);border-radius:12px;padding:14px;margin-bottom:14px}
+.prop-hero h3{margin:0 0 4px;font-size:17px;color:var(--ink)}
+.prop-hero .prop-meta{font-size:13px;color:var(--mute);margin-bottom:10px}
+.prop-hero .prop-links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.prop-hero .prop-links a{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--brand);font-size:13px;font-weight:600;text-decoration:none;transition:background .15s}
+.prop-hero .prop-links a:hover{background:var(--hover)}
+.prop-contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
+.prop-contact .cbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.prop-contact .cbox .clabel{font-size:11px;text-transform:uppercase;color:var(--mute);letter-spacing:.04em}
+.prop-contact .cbox .cval{font-size:15px;font-weight:600;margin-top:2px;word-break:break-all}
+.prop-contact .cbox a{color:var(--brand);text-decoration:none}
+.prop-contact .cbox a:hover{text-decoration:underline}
+.prop-contact .cbox .cact{display:flex;gap:6px;margin-top:6px}
+.prop-contact .cbox .cact a{font-size:12px;padding:4px 10px;border-radius:6px;background:var(--brand);color:var(--brand-ink);text-decoration:none;font-weight:600}
+.prop-underwrite{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;background:var(--bg);border-radius:10px;padding:10px;margin:10px 0}
+.prop-underwrite div span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase}
+.prop-underwrite div b{font-size:15px}
 @media (max-width:720px){
   main{padding:12px}
   .fgrid{grid-template-columns:1fr}
@@ -235,6 +252,57 @@ function parseLinks(t) {
     }
     return { url: null, label: s };
   });
+}
+function propertyLinks(addr) {
+  if (!addr) return [];
+  const enc = encodeURIComponent(addr);
+  const slug = addr.replace(/[^a-zA-Z0-9]+/g, '-').replace(/-+$/, '');
+  return [
+    { icon: '🏠', label: 'Zillow', url: 'https://www.zillow.com/homes/' + enc + '_rb/' },
+    { icon: '🏡', label: 'Redfin', url: 'https://www.redfin.com/search#query=' + enc },
+    { icon: '🗺️', label: 'Google Maps', url: 'https://www.google.com/maps/search/' + enc },
+    { icon: '📷', label: 'Street View', url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=0,0&query=' + enc },
+    { icon: '📊', label: 'Realtor', url: 'https://www.realtor.com/realestateandhomes-search/' + enc.replace(/%20/g, '-') }
+  ];
+}
+function assessorLink(county, parcelId) {
+  if (!county || !parcelId) return null;
+  const c = county.toLowerCase();
+  if (c === 'denver') return 'https://www.denvergov.org/property/realproperty/assessment/summary/' + parcelId;
+  if (c === 'arapahoe') return 'https://gis.arapahoegov.com/ArapahoeCountyPropertySearch/Account/Detail?scheduleNumber=' + encodeURIComponent(parcelId);
+  if (c === 'jefferson') return 'https://propertysearch.jeffco.us/propertySearch/detail/' + encodeURIComponent(parcelId);
+  return null;
+}
+function heroPanel(rec) {
+  const uw = underwrite(rec);
+  const addr = rec.address || '';
+  const links = propertyLinks(addr);
+  const aLink = assessorLink(rec.county, rec.parcelId);
+  if (aLink) links.unshift({ icon: '🏛️', label: rec.county + ' Assessor', url: aLink });
+  const userLinks = parseLinks(rec.links).filter(l => l.url);
+  const phones = String(rec.phone || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  const emails = String(rec.email || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  return `<div class="prop-hero">
+    <h3>${esc(addr)}</h3>
+    <div class="prop-meta">${[rec.county ? rec.county + ' County' : '', rec.parcelId ? 'Parcel: ' + rec.parcelId : '', rec.yearBuilt ? 'Built ' + rec.yearBuilt : '', rec.sqft ? rec.sqft + ' sqft' : '', rec.beds ? rec.beds + ' bed' : '', rec.baths ? rec.baths + ' bath' : ''].filter(Boolean).join(' &middot; ')}</div>
+    <div class="prop-links">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${l.icon} ${esc(l.label)}</a>`).join('')}${userLinks.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">🔗 ${esc(l.label)}</a>`).join('')}</div>
+    <div class="prop-contact">
+      <div class="cbox"><div class="clabel">Owner</div><div class="cval">${esc(rec.owner || 'Unknown')}</div>${rec.mailing && rec.mailing !== addr ? `<div class="clabel" style="margin-top:6px">Mailing</div><div class="cval" style="font-size:13px">${esc(rec.mailing)}</div>` : ''}</div>
+      <div class="cbox"><div class="clabel">Phone</div>${phones.length ? phones.map(ph => `<div class="cval"><a href="tel:${esc(ph)}">${esc(ph)}</a></div><div class="cact"><a href="tel:${esc(ph)}">Call</a><a href="sms:${esc(ph)}">Text</a></div>`).join('') : '<div class="cval" style="color:var(--mute)">Not found yet</div>'}</div>
+      <div class="cbox"><div class="clabel">Email</div>${emails.length ? emails.map(em => `<div class="cval"><a href="mailto:${esc(em)}">${esc(em)}</a></div>`).join('') : '<div class="cval" style="color:var(--mute)">Not found yet</div>'}</div>
+    </div>
+    <div class="prop-underwrite">
+      <div><span>ARV</span><b>${money(rec.arv) || '—'}</b></div>
+      <div><span>Repairs</span><b>${money(rec.repairs) || '—'}</b></div>
+      <div><span>MAO (70%)</span><b>${money(uw.mao) || '—'}</b></div>
+      <div><span>Owed</span><b>${money(uw.owed) || '—'}</b></div>
+      <div><span>Fee room</span><b class="${uw.cushion >= 0 ? 'ok' : 'bad'}">${money(uw.cushion) || '—'}</b></div>
+      <div><span>Status</span><b>${esc(rec.status || '')}</b></div>
+    </div>
+    ${rec.comps ? `<div style="font-size:13px;color:var(--mute);margin-top:6px"><b>Comps:</b> ${esc(rec.comps)}</div>` : ''}
+    ${rec.found ? `<div style="font-size:13px;margin-top:4px"><b>Analysis:</b> ${esc(rec.found)}</div>` : ''}
+    ${rec.notes ? `<div style="font-size:13px;margin-top:4px"><b>Notes:</b> ${esc(rec.notes)}</div>` : ''}
+  </div>`;
 }
 function prospectView(p) {
   const touches = Object.values(TOUCH_KEYS).reduce((a, k) => a + (Number(p[k]) || 0), 0);
@@ -575,8 +643,10 @@ function openForm(ent, id) {
         <div class="ctl"><select id="lg_out"><option value="">Outcome…</option>${OUTCOMES.map(o => `<option>${esc(o)}</option>`).join('')}</select><input id="lg_note" placeholder="Note (optional)"></div>
         <div id="logbox"></div>
       </div>`;
+  const hero = (ent === 'prospects' && id) ? heroPanel(rec) : '';
   $('#sheet').innerHTML = `
     <h2>${id ? 'Edit' : 'New'} ${E.label.toLowerCase()}</h2>
+    ${hero}
     <form id="form" autocomplete="off">
       <div class="fgrid">${E.fields.map(fieldHTML).join('')}</div>
       ${logPanel}
