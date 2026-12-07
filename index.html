@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -261,16 +261,16 @@ function propertyLinks(addr) {
     { icon: '🏠', label: 'Zillow', url: 'https://www.zillow.com/homes/' + enc + '_rb/' },
     { icon: '🏡', label: 'Redfin', url: 'https://www.redfin.com/search#query=' + enc },
     { icon: '🗺️', label: 'Google Maps', url: 'https://www.google.com/maps/search/' + enc },
-    { icon: '📷', label: 'Street View', url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=0,0&query=' + enc },
+    { icon: '📷', label: 'Street View', url: 'https://www.google.com/maps/@?api=1&map_action=pano&query=' + enc },
     { icon: '📊', label: 'Realtor', url: 'https://www.realtor.com/realestateandhomes-search/' + enc.replace(/%20/g, '-') }
   ];
 }
 function assessorLink(county, parcelId) {
   if (!county || !parcelId) return null;
   const c = county.toLowerCase();
-  if (c === 'denver') return 'https://www.denvergov.org/property/realproperty/assessment/summary/' + parcelId;
-  if (c === 'arapahoe') return 'https://gis.arapahoegov.com/ArapahoeCountyPropertySearch/Account/Detail?scheduleNumber=' + encodeURIComponent(parcelId);
-  if (c === 'jefferson') return 'https://propertysearch.jeffco.us/propertySearch/detail/' + encodeURIComponent(parcelId);
+  if (c === 'denver') return 'https://denvergov.org/apps/realpropertyapplication/RealProperty.asp?disptype=ChainOfTitle&opt=3&parcel=' + parcelId.replace(/[^0-9]/g, '') + '&searchopt=2';
+  if (c === 'arapahoe') return 'https://parcelsearch.arapahoegov.com/PPINum.aspx?PPINum=' + encodeURIComponent(parcelId);
+  if (c === 'jefferson') return 'https://propertysearch.jeffco.us/propertyrecordssearch/ain?ain=' + encodeURIComponent(parcelId) + '&page=1&sortBy=ain&sortDirection=asc';
   return null;
 }
 function heroPanel(rec) {
