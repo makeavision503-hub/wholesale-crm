@@ -29,7 +29,7 @@ export default async function handler(req, res) {
 
     const updatedAt = new Date().toISOString();
     await put(BLOB_PATH, JSON.stringify(state), {
-      access: 'public',
+      access: 'private',
       allowOverwrite: true,
       contentType: 'application/json',
     });
