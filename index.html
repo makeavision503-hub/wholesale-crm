@@ -536,7 +536,9 @@ function dealHeroPanel(deal) {
   const links = propertyLinks(addr);
   const aLink = assessorLink(deal.county, deal.parcelId);
   if (aLink) links.unshift({ icon: '🏛️', label: (deal.county || '') + ' Assessor', url: aLink });
-  const seller = deal.sellerId ? S.sellers.find(x => x.id === deal.sellerId) : null;
+  const seller = (deal.sellerId ? S.sellers.find(x => x.id === deal.sellerId) : null)
+    || S.sellers.find(x => x.address && addr && x.address.trim().toLowerCase() === addr.trim().toLowerCase())
+    || null;
   const phones = String((seller && seller.phone) || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
   const emails = String((seller && seller.email) || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
   const sellerName = (seller && seller.name) || deal.sellerName || '';
