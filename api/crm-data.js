@@ -36,6 +36,6 @@ export default async function handler(req, res) {
 
     return send(res, { ok: true, etag: updatedAt, updatedAt });
   } catch (err) {
-    return send(res, { error: 'CRM storage request failed' }, 500);
+    return send(res, { error: err?.message || String(err) }, 500);
   }
 }
