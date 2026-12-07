@@ -1,15 +1,6 @@
-// Uses Vercel Blob HTTP API directly — no SDK version dependency
+import { put, list } from '@vercel/blob';
 
 const BLOB_PATH = 'crm-state.json';
-const BLOB_API = 'https://blob.vercel-storage.com';
-
-function blobHeaders(extra = {}) {
-  return {
-    'Authorization': `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`,
-    'x-api-version': '7',
-    ...extra,
-  };
-}
 
 function send(res, body, status = 200) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
@@ -20,15 +11,10 @@ function send(res, body, status = 200) {
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
-      const listRes = await fetch(`${BLOB_API}?prefix=${BLOB_PATH}&limit=1`, {
-        headers: blobHeaders(),
-      });
-      const listData = await listRes.json();
-      const blob = listData.blobs?.[0];
+      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+      const blob = blobs[0];
       if (!blob) return send(res, { state: null, etag: null, updatedAt: null });
-      const r = await fetch(blob.downloadUrl, {
-        headers: { 'Authorization': `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
-      });
+      const r = await fetch(blob.downloadUrl);
       const state = await r.json();
       return send(res, { state, etag: blob.uploadedAt, updatedAt: blob.uploadedAt });
     }
@@ -42,20 +28,11 @@ export default async function handler(req, res) {
     }
 
     const updatedAt = new Date().toISOString();
-    const putRes = await fetch(`${BLOB_API}/${BLOB_PATH}`, {
-      method: 'PUT',
-      headers: blobHeaders({
-        'content-type': 'application/json',
-        'x-access': 'private',
-        'x-allow-overwrite': '1',
-      }),
-      body: JSON.stringify(state),
+    await put(BLOB_PATH, JSON.stringify(state), {
+      access: 'public',
+      allowOverwrite: true,
+      contentType: 'application/json',
     });
-
-    if (!putRes.ok) {
-      const errText = await putRes.text();
-      return send(res, { error: `Blob PUT failed: ${errText}` }, 500);
-    }
 
     return send(res, { ok: true, etag: updatedAt, updatedAt });
   } catch (err) {
