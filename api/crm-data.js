@@ -1,33 +1,41 @@
-import { put, head } from '@vercel/blob';
+import { put, list } from '@vercel/blob';
 
 const BLOB_PATH = 'crm-state.json';
-const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
-const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
 
-export const config = { runtime: 'edge' };
+function send(res, body, status = 200) {
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('cache-control', 'no-store');
+  res.status(status).end(JSON.stringify(body));
+}
 
-export default async function handler(req) {
+export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
-      let meta;
-      try { meta = await head(BLOB_PATH); } catch { meta = null; }
-      if (!meta) return reply({ state: null, etag: null, updatedAt: null });
-      const res = await fetch(meta.downloadUrl);
-      const state = await res.json();
-      return reply({ state, etag: meta.uploadedAt, updatedAt: meta.uploadedAt });
+      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+      const blob = blobs[0];
+      if (!blob) return send(res, { state: null, etag: null, updatedAt: null });
+      const r = await fetch(blob.downloadUrl);
+      const state = await r.json();
+      return send(res, { state, etag: blob.uploadedAt, updatedAt: blob.uploadedAt });
     }
-    if (req.method !== 'PUT') return reply({ error: 'Method not allowed' }, 405);
-    const state = await req.json();
+
+    if (req.method !== 'PUT') return send(res, { error: 'Method not allowed' }, 405);
+
+    const state = req.body;
     if (!state || !Array.isArray(state.prospects) || !Array.isArray(state.deals) ||
         !Array.isArray(state.sellers) || !Array.isArray(state.buyers)) {
-      return reply({ error: 'Invalid CRM state' }, 400);
+      return send(res, { error: 'Invalid CRM state' }, 400);
     }
+
     const updatedAt = new Date().toISOString();
     await put(BLOB_PATH, JSON.stringify(state), {
-      access: 'private', allowOverwrite: true, contentType: 'application/json',
+      access: 'public',
+      allowOverwrite: true,
+      contentType: 'application/json',
     });
-    return reply({ ok: true, etag: updatedAt, updatedAt });
+
+    return send(res, { ok: true, etag: updatedAt, updatedAt });
   } catch (err) {
-    return reply({ error: 'CRM storage request failed' }, 500);
+    return send(res, { error: 'CRM storage request failed' }, 500);
   }
 }
