@@ -17,9 +17,9 @@ export default async (request) => {
       return reply({ error: "Invalid CRM state" }, 400);
     }
     const options = { metadata: { updatedAt: new Date().toISOString() } };
-    const expected = request.headers.get("if-match");
+    const expected = request.headers.get("x-crm-if-match");
     if (expected) options.onlyIfMatch = expected;
-    else if (request.headers.get("if-none-match") === "*") options.onlyIfNew = true;
+    else if (request.headers.get("x-crm-if-none-match") === "*") options.onlyIfNew = true;
     else return reply({ error: "Missing version guard" }, 428);
     const saved = await store.setJSON(key, state, options);
     if (!saved.modified) return reply({ error: "Version conflict" }, 409);
