@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Wholesale CRM</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#1b2430;--mute:#667085;--line:#e4e7ec;--brand:#0f766e;--brand-ink:#fff;
+  --ok:#067647;--okbg:#dcfae6;--bad:#b42318;--badbg:#fee4e2;--warn:#b54708;--warnbg:#fef0c7;--hover:#f0f4f4;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10151c;--card:#182029;--ink:#e8edf3;--mute:#98a2b3;--line:#2a3441;--brand:#2dd4bf;--brand-ink:#06201d;
+  --ok:#75e0a7;--okbg:#0b3a24;--bad:#fda29b;--badbg:#4a1713;--warn:#fec84b;--warnbg:#4a3205;--hover:#1e2832}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--brand);color:var(--brand-ink);padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header h1{font-size:18px;margin:0;font-weight:700}
+nav{display:flex;gap:4px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:48px;z-index:19}
+nav button{border:0;background:transparent;color:var(--mute);padding:8px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--brand);color:var(--brand-ink)}
+main{padding:16px;max-width:1400px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .l{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:24px;font-weight:700;margin-top:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bar .n{width:130px;flex:none}
+.bar .t{flex:1;background:var(--hover);border-radius:6px;height:10px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--brand)}
+.bar .c{width:70px;text-align:right;flex:none;color:var(--mute)}
+.list .row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.list .row:first-of-type{border-top:0}
+.list small{color:var(--mute)}
+.empty{color:var(--mute);padding:6px 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input,.toolbar select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.toolbar input[type=search]{flex:1;min-width:160px}
+button.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button.btn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+button.btn.danger{color:var(--bad)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);cursor:pointer;background:var(--card);position:sticky;top:0}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--hover)}
+tbody tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--hover);color:var(--ink)}
+.pill.under-contract,.pill.appointment-set{background:#dbeafe;color:#1e40af}
+.pill.marketing-to-buyers,.pill.offer-made{background:#ede9fe;color:#5b21b6}
+.pill.buyer-assigned,.pill.warm{background:var(--warnbg);color:var(--warn)}
+.pill.closing,.pill.contacted{background:#ffedd5;color:#9a3412}
+.pill.closed,.pill.active{background:var(--okbg);color:var(--ok)}
+.pill.dead,.pill.do-not-contact{background:var(--badbg);color:var(--bad)}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.modal.hidden{display:none}
+.sheet{background:var(--card);border-radius:14px;width:100%;max-width:760px;padding:18px;margin:auto}
+.sheet h2{margin:0 0 12px}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fgrid .full{grid-column:1/-1}
+label.f{display:block;font-size:12px;color:var(--mute);font-weight:600}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:3px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+label.f textarea{min-height:80px;resize:vertical}
+.pv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;background:var(--bg);border-radius:10px;padding:10px;margin:12px 0}
+.pv div span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase}
+.pv div b{font-size:16px}
+.actions{display:flex;gap:8px;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.actions .r{display:flex;gap:8px;margin-left:auto}
+.match{font-size:13px;margin-top:6px}
+.match span{display:inline-block;background:var(--hover);border-radius:6px;padding:3px 8px;margin:2px 4px 2px 0}
+.note{color:var(--mute);font-size:13px}
+.srow{display:flex;gap:12px;flex-wrap:wrap}
+h3.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--brand)}
+.chips{margin-top:4px}
+.chips a{display:inline-block;margin:4px 6px 0 0;padding:4px 10px;border-radius:99px;background:var(--hover);color:var(--brand);font-size:13px;font-weight:600;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.qlog{background:var(--bg);border-radius:10px;padding:10px;margin-top:12px}
+.qlog h4{margin:0;font-size:13px}
+.qlog .btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.qlog .btns .btn{padding:7px 11px}
+.qlog .ctl{display:flex;gap:6px;flex-wrap:wrap}
+.qlog input,.qlog select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;min-width:0}
+.qlog input{flex:1;min-width:140px}
+.logrow{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+@media (max-width:720px){
+  main{padding:12px}
+  .fgrid{grid-template-columns:1fr}
+  table{min-width:0}
+  thead{display:none}
+  .tw{background:transparent;border:0}
+  tbody tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:8px 12px}
+  td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;max-width:none;white-space:normal;text-align:right}
+  td:empty{display:none}
+  td::before{content:attr(data-label);color:var(--mute);font-size:12px;text-align:left;flex:none}
+  td:first-child{font-weight:700;font-size:16px;text-align:left}
+  td:first-child::before{display:none}
+}
+</style>
+</head>
+<body>
+<header><h1>Wholesale CRM</h1></header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+
+<script>
+'use strict';
+/* ---------- constants ---------- */
+const KEY = 'wholesale-crm-v1';
+const DEAL_STATUS = ['Lead','Under Contract','Marketing to Buyers','Buyer Assigned','Closing','Closed','Dead'];
+const SELLER_STATUS = ['New Lead','Contacted','Appointment Set','Offer Made','Under Contract','Closed','Dead'];
+const BUYER_STATUS = ['Active','Warm','Cold','Do Not Contact'];
+const SOURCES = ['County Trustee','County Assessor','Public Records','Code Violation List','FSBO/Craigslist','Direct Mail','Cold Call','Driving for Dollars','Referral','Online Ad','Wholesaler','Other'];
+const MOTIVATIONS = ['Foreclosure','Divorce','Inherited','Relocation','Tired Landlord','Behind on Payments','Other'];
+const CONDITIONS = ['Poor','Fair','Good'];
+const BUYER_TYPES = ['Cash','Hard Money','Private Lender','Conventional'];
+const REHAB = ['Light','Medium','Heavy'];
+const YN = ['Yes','No'];
+const FPA_OPTS = ['Not applicable','Applies - compliant','Applies - NOT compliant','Not checked'];
+const LP_OPTS = ['Not required (built 1978+)','Required - disclosed','Required - NOT disclosed','Not checked'];
+const DNC_OPTS = ['Clear','On DNC list','Not checked'];
+const CLAUSE_OPTS = ['Yes - explicit language','No - needs addendum','Not checked'];
+const CONTRACT_FORMS = ['CBS1','Wholesale PSA','Other'];
+const PROSPECT_STATUS = ['New','Researching','Contact Attempted','In Conversation','Offer Made','Converted to Deal','Dead'];
+const LEAD_TYPES = ['Foreclosure','Pre-Foreclosure','Tax Delinquent','Absentee Owner','Probate','Vacant','Code Violation','High Equity','Other'];
+const OUTCOMES = ['No answer','Voicemail','Wrong number','Not interested','Call back later','Interested','Sent / delivered'];
+const OPEN_DEAL = s => s && s !== 'Closed' && s !== 'Dead';
+const OPEN_P = s => s !== 'Converted to Deal' && s !== 'Dead';
+const TOUCH_KEYS = { call: 'calls', text: 'texts', mailer: 'mailers', email: 'emails', knock: 'knocks' };
+const TOUCH_LABEL = { call: 'Call', text: 'Text', mailer: 'Mailer', email: 'Email', knock: 'Door knock' };
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pd = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = n => { const d = today0(); d.setDate(d.getDate() + n); return iso(d); };
+const money = v => (v == null || v === '' || isNaN(v)) ? '' : (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString();
+const fdate = s => { const d = pd(s); return d ? (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() : ''; };
+
+/* ---------- state ---------- */
+function blank() { return { settings: { maoPct: 70, targetFee: 40000, feeMigrated: true }, prospects: [], deals: [], sellers: [], buyers: [] }; }
+function migrate(st) {
+  // one-time: the $10,000 starter fee becomes the $40,000 threshold
+  if (!st.settings.feeMigrated) { if (st.settings.targetFee === 10000) st.settings.targetFee = 40000; st.settings.feeMigrated = true; }
+  (st.prospects || []).forEach(p => { if (p.estValue !== undefined && (p.arv === undefined || p.arv === '')) p.arv = p.estValue; });
+  return st;
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const s = JSON.parse(raw); return migrate(Object.assign(blank(), s, { settings: Object.assign({ maoPct: 70, targetFee: 40000 }, s.settings || {}) })); }
+  } catch (e) {}
+  return blank();
+}
+let S = load();
+let storageOK = true;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; }
+  catch (e) { storageOK = false; alert('Could not save in this browser (private mode or storage full). Use Settings > Download backup.'); }
+}
+
+/* ---------- calculations ---------- */
+function daysTo(s) { return s ? Math.round((pd(s) - today0()) / 864e5) : null; }
+function underwrite(r) {
+  const arv = num(r.arv), rep = num(r.repairs), mort = num(r.mortgageBalance), lien = num(r.liens);
+  const owed = (mort == null && lien == null) ? null : (mort || 0) + (lien || 0);
+  const mao = arv != null ? arv * (S.settings.maoPct / 100) - (rep || 0) - S.settings.targetFee : null;
+  const cushion = (mao != null && owed != null) ? mao - owed : null;
+  return { owed, mao, cushion, beats: cushion == null ? null : cushion >= 0, equity: (arv != null && owed != null) ? arv - owed : null };
+}
+function calcDeal(d) {
+  const con = num(d.contract), asg = num(d.assign);
+  const fee = (con != null && asg != null) ? asg - con : null;
+  const margin = (fee != null && asg) ? fee / asg : null;
+  const u = underwrite(d);
+  const under = (u.mao != null && con != null) ? con <= u.mao : null;
+  const dts = daysTo(d.saleDate), dsb = daysTo(d.sellBy);
+  const ds = [dts, dsb].filter(x => x != null);
+  return Object.assign({ fee, margin, under, daysLeft: ds.length ? Math.min(...ds) : null, daysToSale: dts }, u);
+}
+function flagsOf(r, ent) {
+  const out = [], y = num(r.yearBuilt);
+  const fcl = r.leadType === 'Foreclosure' || r.leadType === 'Pre-Foreclosure' || !!r.saleDate;
+  if (ent !== 'deals') {
+    if (r.dnc === 'On DNC list') out.push(['DNC', 'bad']);
+    else if (r.phone && (!r.dnc || r.dnc === 'Not checked')) out.push(['DNC?', 'warn']);
+  }
+  if (ent !== 'sellers') {
+    if (r.fpa === 'Applies - NOT compliant') out.push(['FPA', 'bad']);
+    else if (fcl && (!r.fpa || r.fpa === 'Not checked')) out.push(['FPA?', 'warn']);
+    if (y != null && y < 1978) {
+      if (r.leadPaint === 'Required - NOT disclosed') out.push(['Lead paint', 'bad']);
+      else if (r.leadPaint !== 'Required - disclosed') out.push(['Lead paint?', 'warn']);
+    }
+  }
+  if (ent === 'deals' && ['Under Contract', 'Marketing to Buyers', 'Buyer Assigned', 'Closing'].includes(r.status)) {
+    if (r.assignClause === 'No - needs addendum') out.push(['Assignability', 'bad']);
+    else if (r.assignClause !== 'Yes - explicit language') out.push(['Assignability?', 'warn']);
+  }
+  return out;
+}
+const nameOf = (type, id) => (S[type].find(x => x.id === id) || {}).name || '';
+function dealView(d) {
+  return Object.assign({}, d, calcDeal(d), { sellerName: nameOf('sellers', d.sellerId), buyerName: nameOf('buyers', d.buyerId), flags: OPEN_DEAL(d.status) ? flagsOf(d, 'deals') : [] });
+}
+function sellerView(s) {
+  const open = s.status !== 'Closed' && s.status !== 'Dead';
+  const due = !!(s.nextFollow && open && pd(s.nextFollow) <= today0());
+  return Object.assign({}, s, { followDue: due, daysToSale: daysTo(s.saleDate), flags: open ? flagsOf(s, 'sellers') : [] });
+}
+function parseLinks(t) {
+  return String(t || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(s => {
+    let u = s;
+    if (!/^https?:\/\//i.test(u) && /^[\w-]+(\.[\w-]+)+(\/|$|\?|#)/.test(u)) u = 'https://' + u;
+    if (/^https?:\/\//i.test(u)) {
+      const label = u.replace(/^https?:\/\/(www\.)?/i, '');
+      return { url: u, label: label.length > 38 ? label.slice(0, 36) + '…' : label };
+    }
+    return { url: null, label: s };
+  });
+}
+function prospectView(p) {
+  const touches = Object.values(TOUCH_KEYS).reduce((a, k) => a + (Number(p[k]) || 0), 0);
+  const followDue = !!(p.nextFollow && OPEN_P(p.status) && pd(p.nextFollow) <= today0());
+  const daysSince = p.lastContact ? Math.round((today0() - pd(p.lastContact)) / 864e5) : null;
+  return Object.assign({}, p, underwrite(p), { touches, followDue, daysSince, daysToSale: daysTo(p.saleDate), linkCount: parseLinks(p.links).filter(l => l.url).length || null, flags: OPEN_P(p.status) ? flagsOf(p, 'prospects') : [] });
+}
+function buyerView(b) {
+  const closed = S.deals.filter(d => d.buyerId === b.id && d.status === 'Closed').length;
+  return Object.assign({}, b, { closedDeals: closed });
+}
+
+/* ---------- entity config ---------- */
+const PROPERTY_FIELDS = [
+  { k: 'county', l: 'County', t: 'text' },
+  { k: 'parcelId', l: 'Parcel ID', t: 'text' },
+  { k: 'beds', l: 'Beds', t: 'number' },
+  { k: 'baths', l: 'Baths', t: 'number' },
+  { k: 'sqft', l: 'Sq ft', t: 'number' },
+  { k: 'yearBuilt', l: 'Year built', t: 'number' }
+];
+const DEBT_FIELDS = [
+  { k: 'mortgageBalance', l: 'Mortgage payoff / balance', t: 'money' },
+  { k: 'liens', l: 'Other liens / back taxes owed', t: 'money' }
+];
+const ENT = {
+  deals: {
+    label: 'Deal', plural: 'Deals', statuses: DEAL_STATUS, view: dealView, nameKey: 'address',
+    fields: [
+      { k: 'address', l: 'Property address', t: 'text', full: 1, req: 1 },
+      { k: 'status', l: 'Status', t: 'select', o: DEAL_STATUS },
+      { k: 'sellBy', l: 'Sell-by date', t: 'date' },
+      { k: 'saleDate', l: 'Foreclosure sale / auction date', t: 'date' },
+      { k: 'sellerId', l: 'Seller', t: 'ref', ref: 'sellers' },
+      { k: 'buyerId', l: 'Buyer', t: 'ref', ref: 'buyers' },
+      { k: 'arv', l: 'ARV', t: 'money' },
+      { k: 'repairs', l: 'Repairs estimate', t: 'money' },
+      { k: 'contract', l: 'Contract price (you pay)', t: 'money' },
+      { k: 'assign', l: 'Assignment price (buyer pays)', t: 'money' },
+      { k: 'emd', l: 'Earnest money', t: 'money' },
+      { k: 'closing', l: 'Closing date', t: 'date' },
+      { k: 'title', l: 'Title company', t: 'text' },
+      { t: 'sec', l: 'Debt / payoff' },
+      ...DEBT_FIELDS,
+      { t: 'sec', l: 'Property' },
+      ...PROPERTY_FIELDS,
+      { t: 'sec', l: 'Contract & compliance' },
+      { k: 'contractForm', l: 'Contract form', t: 'select', o: CONTRACT_FORMS },
+      { k: 'assignClause', l: 'Assignability language', t: 'select', o: CLAUSE_OPTS },
+      { k: 'assignNote', l: 'Assignability clause (section / wording / reviewed by)', t: 'text', full: 1 },
+      { k: 'fpa', l: 'Foreclosure Protection Act', t: 'select', o: FPA_OPTS },
+      { k: 'leadPaint', l: 'Lead-paint disclosure (pre-1978)', t: 'select', o: LP_OPTS },
+      { t: 'sec', l: 'Other' },
+      { k: 'source', l: 'Lead source', t: 'select', o: SOURCES },
+      { k: 'notes', l: 'Notes', t: 'textarea', full: 1 }
+    ],
+    cols: [
+      { k: 'address', l: 'Address' }, { k: 'status', l: 'Status', f: 'status' },
+      { k: 'saleDate', l: 'Auction', f: 'date' }, { k: 'sellBy', l: 'Sell by', f: 'date' }, { k: 'daysLeft', l: 'Days left', f: 'days' },
+      { k: 'sellerName', l: 'Seller' }, { k: 'buyerName', l: 'Buyer' },
+      { k: 'arv', l: 'ARV', f: 'money' }, { k: 'repairs', l: 'Repairs', f: 'money' },
+      { k: 'owed', l: 'Owed', f: 'money' }, { k: 'mao', l: 'MAO', f: 'money' }, { k: 'beats', l: 'MAO beats payoff?', f: 'yn' },
+      { k: 'contract', l: 'Contract', f: 'money' }, { k: 'assign', l: 'Assignment', f: 'money' },
+      { k: 'fee', l: 'Fee', f: 'money' }, { k: 'margin', l: 'Margin', f: 'pct' }, { k: 'under', l: 'Under MAO?', f: 'yn' },
+      { k: 'assignClause', l: 'Assignable?', f: 'clause' }, { k: 'flags', l: 'Flags', f: 'flags' }
+    ]
+  },
+  sellers: {
+    label: 'Seller', plural: 'Sellers', statuses: SELLER_STATUS, view: sellerView, nameKey: 'name',
+    fields: [
+      { k: 'name', l: 'Seller name', t: 'text', req: 1 },
+      { k: 'phone', l: 'Phone', t: 'tel' },
+      { k: 'email', l: 'Email', t: 'email' },
+      { k: 'status', l: 'Status', t: 'select', o: SELLER_STATUS },
+      { k: 'address', l: 'Property address', t: 'text', full: 1 },
+      { k: 'motivation', l: 'Motivation', t: 'select', o: MOTIVATIONS },
+      { k: 'asking', l: 'Asking price', t: 'money' },
+      { k: 'timeline', l: 'Timeline to sell', t: 'text' },
+      { k: 'condition', l: 'Condition', t: 'select', o: CONDITIONS },
+      { k: 'source', l: 'Lead source', t: 'select', o: SOURCES },
+      { k: 'lastContact', l: 'Last contact', t: 'date' },
+      { k: 'nextFollow', l: 'Next follow-up', t: 'date' },
+      { k: 'mailing', l: 'Mailing address', t: 'text', full: 1 },
+      { t: 'sec', l: 'Property' },
+      ...PROPERTY_FIELDS,
+      { t: 'sec', l: 'Debt / auction' },
+      ...DEBT_FIELDS,
+      { k: 'saleDate', l: 'Foreclosure sale / auction date', t: 'date' },
+      { t: 'sec', l: 'Compliance' },
+      { k: 'dnc', l: 'Do-not-call check', t: 'select', o: DNC_OPTS },
+      { k: 'dncDate', l: 'DNC checked on', t: 'date' },
+      { k: 'notes', l: 'Notes', t: 'textarea', full: 1 }
+    ],
+    cols: [
+      { k: 'name', l: 'Name' }, { k: 'phone', l: 'Phone' }, { k: 'address', l: 'Property' },
+      { k: 'status', l: 'Status', f: 'status' }, { k: 'saleDate', l: 'Auction', f: 'date' }, { k: 'motivation', l: 'Motivation' },
+      { k: 'asking', l: 'Asking', f: 'money' }, { k: 'mortgageBalance', l: 'Mortgage', f: 'money' },
+      { k: 'sqft', l: 'Sq ft' }, { k: 'timeline', l: 'Timeline' },
+      { k: 'nextFollow', l: 'Follow-up', f: 'date' }, { k: 'followDue', l: 'Alert', f: 'flag' }, { k: 'flags', l: 'Flags', f: 'flags' }
+    ]
+  },
+  buyers: {
+    label: 'Buyer', plural: 'Buyers', statuses: BUYER_STATUS, view: buyerView, nameKey: 'name',
+    fields: [
+      { k: 'name', l: 'Buyer name', t: 'text', req: 1 },
+      { k: 'company', l: 'Company', t: 'text' },
+      { k: 'phone', l: 'Phone', t: 'tel' },
+      { k: 'email', l: 'Email', t: 'email' },
+      { k: 'status', l: 'Status', t: 'select', o: BUYER_STATUS },
+      { k: 'type', l: 'Buyer type', t: 'select', o: BUYER_TYPES },
+      { k: 'maxPrice', l: 'Max price', t: 'money' },
+      { k: 'minBeds', l: 'Min beds', t: 'number' },
+      { k: 'areas', l: 'Target areas', t: 'text', full: 1 },
+      { k: 'propTypes', l: 'Property types', t: 'text' },
+      { k: 'rehab', l: 'Rehab level', t: 'select', o: REHAB },
+      { k: 'pof', l: 'Proof of funds', t: 'select', o: YN },
+      { k: 'lastContact', l: 'Last contact', t: 'date' },
+      { k: 'notes', l: 'Notes', t: 'textarea', full: 1 }
+    ],
+    cols: [
+      { k: 'name', l: 'Name' }, { k: 'company', l: 'Company' }, { k: 'phone', l: 'Phone' },
+      { k: 'status', l: 'Status', f: 'status' }, { k: 'type', l: 'Type' },
+      { k: 'maxPrice', l: 'Max price', f: 'money' }, { k: 'areas', l: 'Areas' },
+      { k: 'rehab', l: 'Rehab' }, { k: 'pof', l: 'POF' }, { k: 'closedDeals', l: 'Closed w/ me' }
+    ]
+  },
+  prospects: {
+    label: 'Address', plural: 'Addresses', statuses: PROSPECT_STATUS, view: prospectView, nameKey: 'address',
+    fields: [
+      { k: 'address', l: 'Property address', t: 'text', full: 1, req: 1 },
+      { k: 'status', l: 'Status', t: 'select', o: PROSPECT_STATUS },
+      { k: 'leadType', l: 'Lead type', t: 'select', o: LEAD_TYPES },
+      { k: 'leadSource', l: 'Lead source', t: 'select', o: SOURCES },
+      { t: 'sec', l: 'Foreclosure / debt' },
+      { k: 'saleDate', l: 'Foreclosure sale / auction date', t: 'date' },
+      ...DEBT_FIELDS,
+      { t: 'sec', l: 'Underwrite' },
+      { k: 'arv', l: 'ARV', t: 'money' },
+      { k: 'repairs', l: 'Repairs estimate', t: 'money' },
+      { k: 'comps', l: 'Comps (address · sold price · date · sq ft)', t: 'textarea', full: 1 },
+      { k: 'compLinks', l: 'Comps links (one per line)', t: 'links', full: 1 },
+      { t: 'sec', l: 'Property' },
+      ...PROPERTY_FIELDS,
+      { t: 'sec', l: 'Owner' },
+      { k: 'owner', l: 'Owner name', t: 'text' },
+      { k: 'phone', l: 'Phone', t: 'tel' },
+      { k: 'email', l: 'Email', t: 'email' },
+      { k: 'mailing', l: 'Mailing address', t: 'text', full: 1 },
+      { t: 'sec', l: 'Compliance' },
+      { k: 'dnc', l: 'Do-not-call check', t: 'select', o: DNC_OPTS },
+      { k: 'dncDate', l: 'DNC checked on', t: 'date' },
+      { k: 'fpa', l: 'Foreclosure Protection Act', t: 'select', o: FPA_OPTS },
+      { k: 'leadPaint', l: 'Lead-paint disclosure (pre-1978)', t: 'select', o: LP_OPTS },
+      { t: 'sec', l: 'Research' },
+      { k: 'source', l: 'Researcher', t: 'text' },
+      { k: 'researchDate', l: 'Date researched', t: 'date' },
+      { k: 'links', l: 'Research links (one per line)', t: 'links', full: 1 },
+      { k: 'found', l: 'What the researcher found', t: 'textarea', full: 1 },
+      { t: 'sec', l: 'Outreach' },
+      { k: 'calls', l: 'Calls made', t: 'count' },
+      { k: 'texts', l: 'Texts sent', t: 'count' },
+      { k: 'mailers', l: 'Mailers sent', t: 'count' },
+      { k: 'emails', l: 'Emails sent', t: 'count' },
+      { k: 'knocks', l: 'Door knocks', t: 'count' },
+      { k: 'lastOutcome', l: 'Last outcome', t: 'select', o: OUTCOMES },
+      { k: 'lastContact', l: 'Last contact', t: 'date' },
+      { k: 'nextFollow', l: 'Next follow-up', t: 'date' },
+      { k: 'notes', l: 'Notes', t: 'textarea', full: 1 }
+    ],
+    cols: [
+      { k: 'address', l: 'Address' }, { k: 'status', l: 'Status', f: 'status' }, { k: 'leadType', l: 'Lead type' },
+      { k: 'saleDate', l: 'Sale date', f: 'date' }, { k: 'daysToSale', l: 'Days to sale', f: 'days' },
+      { k: 'arv', l: 'ARV', f: 'money' }, { k: 'owed', l: 'Owed', f: 'money' }, { k: 'mao', l: 'MAO', f: 'money' },
+      { k: 'beats', l: 'MAO beats payoff?', f: 'yn' },
+      { k: 'owner', l: 'Owner' }, { k: 'calls', l: 'Calls' }, { k: 'texts', l: 'Texts' }, { k: 'mailers', l: 'Mailers' },
+      { k: 'touches', l: 'Total touches' }, { k: 'daysSince', l: 'Last touch', f: 'ago' },
+      { k: 'nextFollow', l: 'Follow-up', f: 'date' }, { k: 'followDue', l: 'Alert', f: 'flag' },
+      { k: 'flags', l: 'Flags', f: 'flags' }, { k: 'linkCount', l: 'Research', f: 'linkcount' }, { k: 'county', l: 'County' }
+    ]
+  }
+};
+const UI = { prospects: { q: '', f: '', sort: null, dir: 1 }, deals: { q: '', f: '', sort: null, dir: 1 }, sellers: { q: '', f: '', sort: null, dir: 1 }, buyers: { q: '', f: '', sort: null, dir: 1 } };
+let tab = 'dashboard';
+
+/* ---------- cell formatting ---------- */
+function cell(f, v) {
+  switch (f) {
+    case 'money': return esc(money(v));
+    case 'pct': return v == null ? '' : (v * 100).toFixed(1) + '%';
+    case 'date': return esc(fdate(v));
+    case 'status': return v ? `<span class="pill ${slug(v)}">${esc(v)}</span>` : '';
+    case 'days':
+      if (v == null) return '';
+      return v < 0 ? `<span class="bad">${-v}d overdue</span>` : v <= 7 ? `<span class="warn">${v}d</span>` : v + 'd';
+    case 'yn': return v == null ? '' : v ? '<span class="ok">Yes</span>' : '<span class="bad">No</span>';
+    case 'flag': return v ? '<span class="bad">DUE NOW</span>' : '';
+    case 'ago': return v == null ? '<span class="warn">Never</span>' : v === 0 ? 'Today' : v + 'd ago';
+    case 'linkcount': return v ? '🔗 ' + v : '';
+    case 'flags': return v && v.length ? v.map(([t, l]) => `<span class="${l}">${esc(t)}</span>`).join(' ') : '';
+    case 'clause': return !v ? '<span class="warn">Check</span>' : v.startsWith('Yes') ? '<span class="ok">Yes</span>' : v.startsWith('No') ? '<span class="bad">Missing</span>' : '<span class="warn">Check</span>';
+    default: return esc(v);
+  }
+}
+
+/* ---------- navigation ---------- */
+const TABS = [['dashboard', 'Dashboard'], ['prospects', 'Addresses'], ['deals', 'Deals'], ['sellers', 'Sellers'], ['buyers', 'Buyers'], ['settings', 'Settings']];
+function renderNav() {
+  $('#nav').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('');
+}
+function go(t) { tab = t; renderNav(); render(); window.scrollTo(0, 0); }
+
+function render() {
+  if (tab === 'dashboard') return renderDashboard();
+  if (tab === 'settings') return renderSettings();
+  renderList(tab);
+}
+
+/* ---------- dashboard ---------- */
+function renderDashboard() {
+  const deals = S.deals.map(dealView);
+  const open = deals.filter(d => OPEN_DEAL(d.status));
+  const feeSum = fn => deals.filter(fn).reduce((a, d) => a + (d.fee || 0), 0);
+  const earned = feeSum(d => d.status === 'Closed');
+  const pipeline = feeSum(d => ['Under Contract', 'Buyer Assigned', 'Closing'].includes(d.status));
+  const uc = deals.filter(d => d.status === 'Under Contract').length;
+  const activeBuyers = S.buyers.filter(b => b.status === 'Active').length;
+  const leads = S.sellers.filter(s => s.status !== 'Closed' && s.status !== 'Dead').length;
+  const urgent = open.filter(d => d.daysLeft != null && d.daysLeft <= 7).length;
+  const kpi = (l, v) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+
+  const maxCount = Math.max(1, ...DEAL_STATUS.map(st => deals.filter(d => d.status === st).length));
+  const bars = DEAL_STATUS.map(st => {
+    const rows = deals.filter(d => d.status === st);
+    const fees = rows.reduce((a, d) => a + (d.fee || 0), 0);
+    return `<div class="bar"><span class="n">${esc(st)}</span><span class="t"><i style="width:${rows.length / maxCount * 100}%"></i></span><span class="c">${rows.length}${fees ? ' · ' + money(fees) : ''}</span></div>`;
+  }).join('');
+
+  const deadlines = open.filter(d => d.daysLeft != null).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 8);
+  const followups = S.sellers.map(sellerView).filter(s => s.followDue).sort((a, b) => a.nextFollow.localeCompare(b.nextFollow)).slice(0, 8);
+  const pros = S.prospects.map(prospectView).filter(p => OPEN_P(p.status));
+  const wk = addDays(-7);
+  const touches7 = S.prospects.reduce((a, p) => a + (p.log || []).filter(l => l.date >= wk).length, 0);
+  const workList = pros.filter(p => p.followDue || p.touches === 0 || (p.daysToSale != null && p.daysToSale >= 0 && p.daysToSale <= 14)).sort((a, b) => (b.followDue - a.followDue) || ((a.daysToSale ?? 9999) - (b.daysToSale ?? 9999))).slice(0, 8);
+  const allAuctions = [].concat(
+    pros.filter(p => p.saleDate).map(p => ({ id: p.id, ent: 'prospects', kind: 'Address', address: p.address, days: p.daysToSale, beats: p.beats })),
+    open.filter(d => d.saleDate).map(d => ({ id: d.id, ent: 'deals', kind: 'Deal', address: d.address, days: d.daysToSale, beats: d.beats }))
+  ).sort((a, b) => a.days - b.days);
+  const auctions = allAuctions.slice(0, 8);
+  const auct14 = allAuctions.filter(a => a.days >= 0 && a.days <= 14).length;
+  const flagged = pros.filter(p => p.flags.length).length + open.filter(d => d.flags.length).length;
+  const topBuyers = S.buyers.map(buyerView).filter(b => b.closedDeals > 0).sort((a, b) => b.closedDeals - a.closedDeals).slice(0, 5);
+
+  $('#view').innerHTML = `
+    <div class="kpis">
+      ${kpi('Active deals', open.length)}${kpi('Under contract', uc)}${kpi('Fees earned', money(earned) || '$0')}
+      ${kpi('Pipeline fees', money(pipeline) || '$0')}${kpi('Deadlines ≤ 7 days', urgent)}
+      ${kpi('Addresses to work', pros.length)}${kpi('Touches (7 days)', touches7)}${kpi('Auctions ≤ 14 days', auct14)}${kpi('Compliance flags', flagged)}
+      ${kpi('Active buyers', activeBuyers)}${kpi('Open seller leads', leads)}
+    </div>
+    ${(!S.deals.length && !S.sellers.length && !S.buyers.length && !S.prospects.length) ? `<div class="card"><h2>Welcome</h2><p class="note">Nothing here yet. Add a seller lead, a buyer, or a deal. Or <a href="#" data-act="sample">load example data</a> to see how it works. Your data is stored in this browser, so download a backup from Settings now and then.</p></div>` : ''}
+    <div class="grid2">
+      <div class="card"><h2>Addresses: reach out next</h2><div class="list">${workList.length ? workList.map(p => `<div class="row" data-open="prospects:${p.id}"><span>${esc(p.address)}<br><small>${esc(p.owner || p.leadType || '')} · 📞${p.calls || 0} 💬${p.texts || 0} ✉️${p.mailers || 0}</small></span><span>${p.followDue ? '<span class="bad">Due ' + esc(fdate(p.nextFollow)) + '</span>' : p.touches === 0 ? '<span class="warn">Not contacted</span>' : cell('days', p.daysToSale)}</span></div>`).join('') : '<div class="empty">No addresses waiting on outreach.</div>'}</div></div>
+      <div class="card"><h2>Foreclosure auctions</h2><div class="list">${auctions.length ? auctions.map(a => `<div class="row" data-open="${a.ent}:${a.id}"><span>${esc(a.address)}<br><small>${a.kind} · ${a.beats == null ? 'no payoff data' : a.beats ? 'MAO beats payoff' : 'Payoff exceeds MAO'}</small></span><span>${cell('days', a.days)}</span></div>`).join('') : '<div class="empty">No sale dates entered.</div>'}</div></div>
+      <div class="card"><h2>Deal pipeline</h2>${bars}</div>
+      <div class="card"><h2>Sell-by deadlines</h2><div class="list">${deadlines.length ? deadlines.map(d => `<div class="row" data-open="deals:${d.id}"><span>${esc(d.address)}<br><small>${esc(d.status)}${d.saleDate ? ' · auction ' + esc(fdate(d.saleDate)) : ''}${d.fee != null ? ' · fee ' + money(d.fee) : ''}</small></span><span>${cell('days', d.daysLeft)}</span></div>`).join('') : '<div class="empty">No open deals with a sell-by date.</div>'}</div></div>
+      <div class="card"><h2>Seller follow-ups due</h2><div class="list">${followups.length ? followups.map(s => `<div class="row" data-open="sellers:${s.id}"><span>${esc(s.name)}<br><small>${esc(s.phone || s.address || '')}</small></span><span class="bad">${esc(fdate(s.nextFollow))}</span></div>`).join('') : '<div class="empty">Nothing due. Nice.</div>'}</div></div>
+      <div class="card"><h2>Top buyers (closed with you)</h2><div class="list">${topBuyers.length ? topBuyers.map(b => `<div class="row" data-open="buyers:${b.id}"><span>${esc(b.name)}<br><small>${esc(b.company || b.type || '')}</small></span><span>${b.closedDeals}</span></div>`).join('') : '<div class="empty">No closed deals with a buyer yet.</div>'}</div></div>
+    </div>`;
+}
+
+/* ---------- list view ---------- */
+function filteredRows(ent) {
+  const E = ENT[ent], u = UI[ent];
+  let rows = S[ent].map(E.view);
+  if (u.f) rows = rows.filter(r => r.status === u.f);
+  if (u.q) {
+    const q = u.q.toLowerCase();
+    rows = rows.filter(r => Object.values(r).some(v => typeof v === 'string' && v.toLowerCase().includes(q)));
+  }
+  if (u.sort) {
+    const k = u.sort;
+    rows.sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null || x === '') return 1;
+      if (y == null || y === '') return -1;
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * u.dir;
+    });
+  }
+  return rows;
+}
+function tableHTML(ent) {
+  const E = ENT[ent], u = UI[ent], rows = filteredRows(ent);
+  if (!rows.length) return `<div class="card"><div class="empty">${S[ent].length ? 'No matches.' : 'No ' + E.plural.toLowerCase() + ' yet. Tap “Add ' + E.label.toLowerCase() + '”.'}</div></div>`;
+  const head = E.cols.map(c => `<th data-sort="${c.k}">${esc(c.l)}${u.sort === c.k ? (u.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+  const body = rows.map(r => `<tr data-open="${ent}:${r.id}">${E.cols.map(c => `<td data-label="${esc(c.l)}">${cell(c.f, r[c.k])}</td>`).join('')}</tr>`).join('');
+  return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function renderList(ent) {
+  const E = ENT[ent], u = UI[ent];
+  $('#view').innerHTML = `
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search ${E.plural.toLowerCase()}…" value="${esc(u.q)}">
+      <select id="fstat"><option value="">All statuses</option>${E.statuses.map(s => `<option ${u.f === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+      <button class="btn pri" data-act="add">+ Add ${E.label.toLowerCase()}</button>
+      <button class="btn" data-act="csv">Export CSV</button>
+    </div>
+    <div id="tbl">${tableHTML(ent)}</div>`;
+}
+
+/* ---------- modal form ---------- */
+let editing = null; // {ent,id}
+function inputHTML(f, v) {
+  const val = v == null ? '' : v;
+  const name = `name="${f.k}"`;
+  if (f.t === 'select') return `<select ${name}><option value=""></option>${f.o.map(o => `<option ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  if (f.t === 'ref') return `<select ${name}><option value="">— none —</option>${S[f.ref].map(r => `<option value="${r.id}" ${val === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`;
+  if (f.t === 'textarea') return `<textarea ${name}>${esc(val)}</textarea>`;
+  if (f.t === 'count') return `<input ${name} type="number" min="0" step="1" inputmode="numeric" value="${esc(val === '' ? 0 : val)}">`;
+  if (f.t === 'links') return `<textarea ${name} data-links="1" placeholder="Paste county records, Zillow, tax or lien links…" autocapitalize="off" spellcheck="false">${esc(val)}</textarea>`;
+  if (f.t === 'money' || f.t === 'number') return `<input ${name} type="number" step="any" inputmode="decimal" value="${esc(val)}">`;
+  if (f.t === 'date') return `<input ${name} type="date" value="${esc(val)}">`;
+  return `<input ${name} type="${f.t === 'tel' || f.t === 'email' ? f.t : 'text'}" value="${esc(val)}">`;
+}
+function openForm(ent, id) {
+  const E = ENT[ent];
+  const rec = id ? S[ent].find(x => x.id === id) : { status: E.statuses[0] };
+  if (!rec) return;
+  editing = { ent, id: id || null, log: (rec.log || []).slice() };
+  const fieldHTML = f => {
+    if (f.t === 'sec') return `<h3 class="sec">${esc(f.l)}</h3>`;
+    const lab = `<label class="f ${f.t === 'links' ? '' : (f.full ? 'full' : '')}">${esc(f.l)}${f.req ? ' *' : ''}${inputHTML(f, rec[f.k])}</label>`;
+    return f.t === 'links' ? `<div class="full">${lab}<div class="chips" id="lp_${f.k}"></div></div>` : lab;
+  };
+  const logPanel = ent !== 'prospects' ? '' : `
+      <div class="qlog">
+        <h4>Log outreach (adds to the counts and sets last contact to today)</h4>
+        <div class="btns">${Object.keys(TOUCH_KEYS).map(t => `<button type="button" class="btn" data-act="log" data-type="${t}">+ ${TOUCH_LABEL[t]}</button>`).join('')}<button type="button" class="btn" data-act="unlog">Undo last</button></div>
+        <div class="ctl"><select id="lg_out"><option value="">Outcome…</option>${OUTCOMES.map(o => `<option>${esc(o)}</option>`).join('')}</select><input id="lg_note" placeholder="Note (optional)"></div>
+        <div id="logbox"></div>
+      </div>`;
+  $('#sheet').innerHTML = `
+    <h2>${id ? 'Edit' : 'New'} ${E.label.toLowerCase()}</h2>
+    <form id="form" autocomplete="off">
+      <div class="fgrid">${E.fields.map(fieldHTML).join('')}</div>
+      ${logPanel}
+      ${ent === 'deals' || ent === 'prospects' ? '<div class="pv" id="pv"></div>' : ''}${ent === 'deals' ? '<div class="match" id="match"></div>' : ''}
+      <div class="actions">
+        ${id ? '<button type="button" class="btn danger" data-act="del">Delete</button>' : ''}
+        <div class="r">${ent === 'prospects' ? '<button type="button" class="btn" data-act="convert">Convert to deal</button>' : ''}<button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn pri">Save</button></div>
+      </div>
+    </form>`;
+  $('#modal').classList.remove('hidden');
+  if (ent === 'deals' || ent === 'prospects') updatePreview();
+  if (ent === 'prospects') { renderLinks(); renderLog(); }
+}
+function renderLinks() {
+  ENT[editing.ent].fields.filter(f => f.t === 'links').forEach(f => {
+    const el = $('#lp_' + f.k); if (!el) return;
+    el.innerHTML = parseLinks($('#form').elements[f.k].value).map(l => l.url
+      ? `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(l.label)}</a>`
+      : `<span class="note">${esc(l.label)}</span> `).join('');
+  });
+}
+function renderLog() {
+  const el = $('#logbox'); if (!el) return;
+  el.innerHTML = editing.log.slice(0, 40).map(l => `<div class="logrow"><b>${esc(fdate(l.date))}</b> · ${esc(TOUCH_LABEL[l.type] || l.type)}${l.outcome ? ' · ' + esc(l.outcome) : ''}${l.note ? ' — ' + esc(l.note) : ''}</div>`).join('')
+    || '<div class="note" style="margin-top:6px">No outreach logged yet.</div>';
+}
+function logTouch(type) {
+  const form = $('#form'), f = form.elements;
+  if ((type === 'call' || type === 'text') && f.dnc.value === 'On DNC list' && !confirm('This owner is marked ON the Do-Not-Call list. Log this ' + type + ' anyway?')) return;
+  f[TOUCH_KEYS[type]].value = (Number(f[TOUCH_KEYS[type]].value) || 0) + 1;
+  f.lastContact.value = iso(new Date());
+  const outcome = $('#lg_out').value, note = $('#lg_note').value.trim();
+  if (outcome) f.lastOutcome.value = outcome;
+  if (['New', 'Researching', ''].includes(f.status.value)) f.status.value = 'Contact Attempted';
+  editing.log.unshift({ date: iso(new Date()), type, outcome, note });
+  $('#lg_note').value = ''; $('#lg_out').value = '';
+  renderLog();
+}
+function unlogTouch() {
+  const last = editing.log.shift();
+  if (!last) return;
+  const el = $('#form').elements[TOUCH_KEYS[last.type]];
+  if (el) el.value = Math.max(0, (Number(el.value) || 0) - 1);
+  renderLog();
+}
+function convertProspect() {
+  const data = readForm();
+  if (!String(data.address).trim()) { alert('Property address is required.'); return; }
+  data.log = editing.log;
+  let rec;
+  if (editing.id) { rec = S.prospects.find(x => x.id === editing.id); Object.assign(rec, data); }
+  else { rec = Object.assign({ id: uid() }, data); S.prospects.unshift(rec); }
+  if (rec.dealId && S.deals.some(d => d.id === rec.dealId)) { alert('This address was already converted to a deal.'); save(); closeForm(); render(); return; }
+  if (!confirm('Create a deal' + (String(rec.owner).trim() ? ' and a seller record' : '') + ' from this address?')) { save(); closeForm(); render(); return; }
+  let sellerId = '';
+  const prop = { county: rec.county, parcelId: rec.parcelId, beds: rec.beds, baths: rec.baths, sqft: rec.sqft, yearBuilt: rec.yearBuilt, mortgageBalance: rec.mortgageBalance, liens: rec.liens };
+  if (String(rec.owner).trim()) {
+    const sl = Object.assign({ id: uid(), name: rec.owner, phone: rec.phone, email: rec.email, status: 'New Lead', address: rec.address, motivation: '', asking: '', timeline: '', condition: '', source: SOURCES.includes(rec.leadSource) ? rec.leadSource : '', lastContact: rec.lastContact, nextFollow: rec.nextFollow, mailing: rec.mailing, saleDate: rec.saleDate, dnc: rec.dnc, dncDate: rec.dncDate, notes: rec.found || '' }, prop);
+    S.sellers.unshift(sl); sellerId = sl.id;
+  }
+  const notes = [rec.found, rec.comps && 'Comps: ' + rec.comps, rec.links, rec.compLinks].filter(Boolean).join('\n');
+  const d = Object.assign({ id: uid(), address: rec.address, status: 'Lead', sellerId, buyerId: '', sellBy: '', saleDate: rec.saleDate, arv: rec.arv, repairs: rec.repairs, contract: '', assign: '', emd: '', closing: '', title: '', contractForm: 'CBS1', assignClause: 'Not checked', assignNote: '', fpa: rec.fpa, leadPaint: rec.leadPaint, source: SOURCES.includes(rec.leadSource) ? rec.leadSource : '', notes }, prop);
+  S.deals.unshift(d);
+  rec.dealId = d.id; rec.status = 'Converted to Deal';
+  save(); closeForm(); go('deals');
+}
+function readForm() {
+  const E = ENT[editing.ent], out = {};
+  const form = $('#form');
+  E.fields.forEach(f => {
+    if (f.t === 'sec') return;
+    let v = form.elements[f.k].value;
+    if (f.t === 'money' || f.t === 'number') v = v === '' ? '' : Number(v);
+    if (f.t === 'count') v = Math.max(0, Math.round(Number(v) || 0));
+    out[f.k] = v;
+  });
+  return out;
+}
+function updatePreview() {
+  if (!editing || !$('#pv')) return;
+  const d = readForm(), c = calcDeal(d), isDeal = editing.ent === 'deals';
+  const yn = (v, y, n) => v == null ? '—' : v ? `<span class="ok">${y}</span>` : `<span class="bad">${n}</span>`;
+  const items = [
+    ['Max offer (MAO)', money(c.mao) || '—'],
+    ['Total owed', money(c.owed) || '—'],
+    ['MAO − owed', c.cushion == null ? '—' : `<span class="${c.cushion >= 0 ? 'ok' : 'bad'}">${money(c.cushion)}</span>`],
+    ['MAO beats payoff?', yn(c.beats, 'Yes', 'No')]
+  ];
+  if (isDeal) items.push(['Assignment fee', money(c.fee) || '—'], ['Profit margin', c.margin == null ? '—' : (c.margin * 100).toFixed(1) + '%'], ['Under MAO?', yn(c.under, 'Yes', 'No')], ['Days left', c.daysLeft == null ? '—' : c.daysLeft]);
+  else items.push(['Equity (ARV − owed)', money(c.equity) || '—'], ['Days to sale', c.daysToSale == null ? '—' : c.daysToSale]);
+  const fl = flagsOf(d, editing.ent);
+  $('#pv').innerHTML = items.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')
+    + (fl.length ? `<div style="grid-column:1/-1"><span>Compliance flags</span><b>${fl.map(([t, lv]) => `<span class="${lv}">${esc(t)}</span>`).join(' ')}</b></div>` : '');
+  if (!isDeal) return;
+  const price = num(d.assign) ?? num(d.contract), beds = num(d.beds);
+  const m = S.buyers.filter(b => ['Active', 'Warm'].includes(b.status)
+    && (num(b.maxPrice) == null || price == null || num(b.maxPrice) >= price)
+    && (num(b.minBeds) == null || beds == null || num(b.minBeds) <= beds)).slice(0, 10);
+  $('#match').innerHTML = m.length
+    ? '<b>Buyers who may fit this price:</b><br>' + m.map(b => `<span>${esc(b.name)}${b.phone ? ' · ' + esc(b.phone) : ''}</span>`).join('')
+    : '<span class="note">No active buyers match yet (add buyers with a max price).</span>';
+}
+function closeForm() { $('#modal').classList.add('hidden'); editing = null; }
+function submitForm(e) {
+  e.preventDefault();
+  const E = ENT[editing.ent], data = readForm();
+  const req = E.fields.find(f => f.req);
+  if (req && !String(data[req.k]).trim()) { alert(req.l + ' is required.'); return; }
+  if (editing.ent === 'prospects') data.log = editing.log;
+  if (editing.id) {
+    const i = S[editing.ent].findIndex(x => x.id === editing.id);
+    S[editing.ent][i] = Object.assign({}, S[editing.ent][i], data);
+  } else {
+    S[editing.ent].unshift(Object.assign({ id: uid() }, data));
+  }
+  save(); closeForm(); render();
+}
+function deleteRecord() {
+  const { ent, id } = editing;
+  if (!confirm('Delete this ' + ENT[ent].label.toLowerCase() + '? This cannot be undone.')) return;
+  S[ent] = S[ent].filter(x => x.id !== id);
+  // clear dangling links
+  if (ent === 'sellers') S.deals.forEach(d => { if (d.sellerId === id) d.sellerId = ''; });
+  if (ent === 'buyers') S.deals.forEach(d => { if (d.buyerId === id) d.buyerId = ''; });
+  save(); closeForm(); render();
+}
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  $('#view').innerHTML = `
+    <div class="card"><h2>Deal math</h2>
+      <div class="srow">
+        <label class="f">MAO % of ARV<input id="s_pct" type="number" step="any" value="${S.settings.maoPct}"></label>
+        <label class="f">Target assignment fee ($)<input id="s_fee" type="number" step="any" value="${S.settings.targetFee}"></label>
+      </div>
+      <p class="note">MAO = ARV × MAO % − repairs − target fee. Profit margin = assignment fee ÷ assignment price. Changing these updates every deal.</p>
+    </div>
+    <div class="card"><h2>Your data</h2>
+      <p class="note">Everything is stored in this browser on this device. It is not uploaded anywhere. Download a backup regularly, and use it to move your data to another device.</p>
+      <div class="toolbar">
+        <button class="btn pri" data-act="backup">Download backup (.json)</button>
+        <button class="btn" data-act="restore">Restore from backup</button>
+        <button class="btn" data-act="sample">Load example data</button>
+        <button class="btn danger" data-act="wipe">Erase everything</button>
+      </div>
+      <p class="note">${S.prospects.length} addresses · ${S.deals.length} deals · ${S.sellers.length} sellers · ${S.buyers.length} buyers</p>
+    </div>`;
+}
+
+/* ---------- data tools ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportCSV(ent) {
+  const E = ENT[ent];
+  const cols = E.fields.filter(f => f.t !== 'sec').map(f => f.k).concat(ent === 'deals' ? ['fee', 'margin', 'mao', 'under'] : ent === 'prospects' ? ['touches'] : []);
+  const fix = v => { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const rows = S[ent].map(E.view).map(r => cols.map(k => {
+    if (k === 'sellerId') return fix(r.sellerName);
+    if (k === 'buyerId') return fix(r.buyerName);
+    return fix(r[k]);
+  }).join(','));
+  download(E.plural.toLowerCase() + '-' + iso(new Date()) + '.csv', [cols.join(',')].concat(rows).join('\n'), 'text/csv');
+}
+function backup() { download('wholesale-crm-backup-' + iso(new Date()) + '.json', JSON.stringify(S, null, 2), 'application/json'); }
+function restoreFile(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d || !Array.isArray(d.deals) || !Array.isArray(d.sellers) || !Array.isArray(d.buyers)) throw 0;
+      if (!confirm('Replace everything in this browser with the backup?')) return;
+      S = migrate(Object.assign(blank(), d, { settings: Object.assign({ maoPct: 70, targetFee: 40000 }, d.settings || {}) }));
+      save(); render();
+    } catch (e) { alert('That file is not a valid backup.'); }
+  };
+  r.readAsText(file);
+}
+function loadSample() {
+  if ((S.deals.length || S.sellers.length || S.buyers.length || S.prospects.length) && !confirm('Add example records to your existing data?')) return;
+  const s1 = uid(), s2 = uid(), b1 = uid(), b2 = uid();
+  S.sellers.push(
+    { id: s1, name: 'John Smith (example)', phone: '303-555-0100', email: 'john@example.com', status: 'Under Contract', address: '123 Main St, Denver, CO', motivation: 'Inherited', asking: 175000, timeline: '30 days', condition: 'Fair', source: 'Direct Mail', lastContact: addDays(-5), nextFollow: addDays(-1), mailing: '', county: 'Denver', parcelId: '0512-34-567', beds: 3, baths: 2, sqft: 1400, yearBuilt: 1962, mortgageBalance: 98000, liens: '', saleDate: '', dnc: 'Clear', dncDate: addDays(-6), notes: 'Example record' },
+    { id: s2, name: 'Maria Lopez (example)', phone: '720-555-0142', email: '', status: 'Contacted', address: '88 Oak Ave, Aurora, CO', motivation: 'Behind on Payments', asking: 210000, timeline: '60 days', condition: 'Poor', source: 'County Trustee', lastContact: addDays(-2), nextFollow: addDays(3), mailing: '', county: 'Arapahoe', parcelId: '1971-22-009', beds: 3, baths: 1, sqft: 1200, yearBuilt: 1974, mortgageBalance: 160000, liens: 4500, saleDate: addDays(30), dnc: '', dncDate: '', notes: '' });
+  S.buyers.push(
+    { id: b1, name: 'ABC Investments (example)', company: 'ABC Investments LLC', phone: '720-555-0199', email: '', status: 'Active', type: 'Cash', maxPrice: 200000, minBeds: 3, areas: 'Denver, Aurora, Lakewood', propTypes: 'SFR, Duplex', rehab: 'Medium', pof: 'Yes', lastContact: addDays(-3), notes: '' },
+    { id: b2, name: 'Rocky Flips (example)', company: '', phone: '303-555-0177', email: '', status: 'Warm', type: 'Hard Money', maxPrice: 150000, minBeds: 2, areas: 'Westminster, Arvada', propTypes: 'SFR', rehab: 'Heavy', pof: 'No', lastContact: addDays(-20), notes: '' });
+  S.deals.push(
+    { id: uid(), address: '123 Main St, Denver, CO 80202', status: 'Under Contract', sellerId: s1, buyerId: b1, sellBy: addDays(24), saleDate: '', arv: 300000, repairs: 25000, contract: 140000, assign: 185000, emd: 1000, closing: addDays(35), title: 'Mile High Title', mortgageBalance: 98000, liens: '', county: 'Denver', parcelId: '0512-34-567', beds: 3, baths: 2, sqft: 1400, yearBuilt: 1962, contractForm: 'CBS1', assignClause: 'Yes - explicit language', assignNote: 'Sec. 29 reviewed by counsel', fpa: 'Not applicable', leadPaint: 'Required - disclosed', source: 'Direct Mail', notes: 'Example deal' },
+    { id: uid(), address: '88 Oak Ave, Aurora, CO 80012', status: 'Lead', sellerId: s2, buyerId: '', sellBy: '', saleDate: addDays(30), arv: 230000, repairs: 45000, contract: '', assign: '', emd: '', closing: '', title: '', mortgageBalance: 160000, liens: 4500, county: 'Arapahoe', parcelId: '1971-22-009', beds: 3, baths: 1, sqft: 1200, yearBuilt: 1974, contractForm: 'CBS1', assignClause: 'Not checked', assignNote: '', fpa: 'Not checked', leadPaint: 'Not checked', source: 'County Trustee', notes: 'Example lead' });
+  S.prospects.push(
+    { id: uid(), address: '412 Elm St, Denver, CO 80205', status: 'Contact Attempted', leadType: 'Foreclosure', leadSource: 'County Trustee', saleDate: addDays(21), mortgageBalance: 180000, liens: 6000, arv: 300000, repairs: 30000, comps: '420 Elm St · $305,000 · 3 mo ago · 1,450 sf\n388 Elm St · $292,000 · 5 mo ago · 1,380 sf', compLinks: 'https://example.com/comps-report',
+      county: 'Denver', parcelId: '0231-08-114', beds: 3, baths: 2, sqft: 1420, yearBuilt: 1958, owner: 'Pat Nguyen (example)', phone: '303-555-0111', email: '', mailing: '77 Pine Rd, Boulder, CO', dnc: 'Clear', dncDate: addDays(-3), fpa: 'Not checked', leadPaint: 'Not checked',
+      source: 'Researcher: Dana', researchDate: addDays(-6), links: 'https://www.denvergov.org/\nzillow.com/homes/412-Elm-St-Denver\nhttps://example.com/trustee-notice', found: 'Notice of election and demand recorded. Owner lives out of state.', calls: 3, texts: 1, mailers: 2, emails: 0, knocks: 0, lastOutcome: 'Voicemail', lastContact: addDays(-2), nextFollow: addDays(-1), notes: '',
+      log: [{ date: addDays(-2), type: 'call', outcome: 'Voicemail', note: 'Left message' }, { date: addDays(-4), type: 'mailer', outcome: '', note: 'Yellow letter' }, { date: addDays(-5), type: 'call', outcome: 'No answer', note: '' }] },
+    { id: uid(), address: '9 Cedar Ct, Lakewood, CO 80226', status: 'New', leadType: 'Probate', leadSource: 'Public Records', saleDate: '', mortgageBalance: 60000, liens: '', arv: 240000, repairs: 20000, comps: '', compLinks: '', county: 'Jefferson', parcelId: '4410-17-203', beds: 3, baths: 1, sqft: 1100, yearBuilt: 1985, owner: '', phone: '', email: '', mailing: '', dnc: '', dncDate: '', fpa: '', leadPaint: '', source: 'Researcher: Dana', researchDate: addDays(-1), links: 'https://example.com/probate-case', found: 'Probate opened last month. Heir not identified yet.', calls: 0, texts: 0, mailers: 0, emails: 0, knocks: 0, lastOutcome: '', lastContact: '', nextFollow: '', notes: '', log: [] });
+  save(); render();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-act],[data-open],th[data-sort]');
+  if (!t) { if (e.target.id === 'modal') closeForm(); return; }
+  if (t.dataset.tab) return go(t.dataset.tab);
+  if (t.dataset.open) { const [ent, id] = t.dataset.open.split(':'); if (tab === 'dashboard') { tab = ent; renderNav(); render(); } return openForm(ent, id); }
+  if (t.dataset.sort) {
+    const u = UI[tab];
+    if (u.sort === t.dataset.sort) u.dir = -u.dir; else { u.sort = t.dataset.sort; u.dir = 1; }
+    return $('#tbl').innerHTML = tableHTML(tab);
+  }
+  switch (t.dataset.act) {
+    case 'add': openForm(tab); break;
+    case 'close': closeForm(); break;
+    case 'log': logTouch(t.dataset.type); break;
+    case 'unlog': unlogTouch(); break;
+    case 'convert': convertProspect(); break;
+    case 'del': deleteRecord(); break;
+    case 'csv': exportCSV(tab); break;
+    case 'backup': backup(); break;
+    case 'restore': $('#importFile').click(); break;
+    case 'sample': e.preventDefault(); loadSample(); break;
+    case 'wipe':
+      if (confirm('Erase ALL deals, sellers and buyers in this browser? Download a backup first if unsure.') && confirm('Really erase everything?')) { S = blank(); save(); render(); }
+      break;
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { UI[tab].q = e.target.value; $('#tbl').innerHTML = tableHTML(tab); }
+  else if (editing && e.target.dataset && e.target.dataset.links) renderLinks();
+  else if (editing && (editing.ent === 'deals' || editing.ent === 'prospects') && e.target.closest('#form')) updatePreview();
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'fstat') { UI[tab].f = e.target.value; $('#tbl').innerHTML = tableHTML(tab); }
+  else if (e.target.id === 's_pct') { S.settings.maoPct = Number(e.target.value) || 0; save(); }
+  else if (e.target.id === 's_fee') { S.settings.targetFee = Number(e.target.value) || 0; save(); }
+  else if (e.target.id === 'importFile' && e.target.files[0]) { restoreFile(e.target.files[0]); e.target.value = ''; }
+  else if (editing && (editing.ent === 'deals' || editing.ent === 'prospects') && e.target.closest('#form')) updatePreview();
+});
+document.addEventListener('submit', e => { if (e.target.id === 'form') submitForm(e); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && editing) closeForm(); });
+
+renderNav();
+render();
+</script>
+</body>
+</html>
