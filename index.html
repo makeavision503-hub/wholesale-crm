@@ -424,7 +424,29 @@ function heroPanel(rec) {
   const userLinks = parseLinks(rec.links).filter(l => l.url);
   const phones = String(rec.phone || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
   const emails = String(rec.email || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  // --- call cheat sheet ---
+  const offerSeller = uw.mao;
+  const assignToBuyer = (uw.mao != null) ? uw.mao + (S.settings.targetFee || 40000) : null;
+  const daysToAuction = rec.saleDate ? Math.round((pd(rec.saleDate) - today0()) / 864e5) : null;
+  const urgencyLine = daysToAuction != null
+    ? (daysToAuction <= 0 ? '⚠️ AUCTION PASSED' : daysToAuction <= 30 ? `🚨 ${daysToAuction} days to auction — URGENT` : `⏰ ${daysToAuction} days to auction`)
+    : rec.leadType === 'Code Violation' ? '🚨 Code violation — no auction clock, flexible timing' : '';
+  const reasoningSnip = rec.comps ? rec.comps.split(/\n/)[0].substring(0, 100) : (rec.found ? rec.found.substring(0, 100) : '');
+  const cheatSheet = `<div class="call-cheat" style="background:#0f766e;color:#fff;border-radius:10px;padding:12px 14px;margin-bottom:12px">
+    <div style="font-weight:700;font-size:13px;letter-spacing:.05em;margin-bottom:8px">📋 CALL CHEAT SHEET</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:14px">
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Offer seller</span><br><b style="font-size:17px">${offerSeller != null ? money(offerSeller) : '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Assign to buyer</span><br><b style="font-size:17px">${assignToBuyer != null ? money(assignToBuyer) : '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Your fee</span><br><b style="font-size:17px">${money(S.settings.targetFee || 40000)}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">ARV (fixed up)</span><br><b style="font-size:17px">${money(rec.arv) || '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Repairs est.</span><br><b>${money(rec.repairs) || '—'}</b></div>
+      <div><span style="opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Fee room (above owed)</span><br><b class="${uw.cushion >= 0 ? '' : ''}" style="color:${uw.cushion != null && uw.cushion < 0 ? '#fca5a5' : '#86efac'}">${money(uw.cushion) || '—'}</b></div>
+    </div>
+    ${urgencyLine ? `<div style="margin-top:8px;padding:6px 10px;background:rgba(0,0,0,.2);border-radius:6px;font-size:13px;font-weight:600">${urgencyLine}</div>` : ''}
+    ${reasoningSnip ? `<div style="margin-top:6px;font-size:12px;opacity:.8">📊 ${esc(reasoningSnip)}${reasoningSnip.length >= 100 ? '…' : ''}</div>` : ''}
+  </div>`;
   return `<div class="prop-hero">
+    ${cheatSheet}
     <h3>${esc(addr)}</h3>
     <div class="prop-meta">${[rec.county ? rec.county + ' County' : '', rec.parcelId ? 'Parcel: ' + rec.parcelId : '', rec.yearBuilt ? 'Built ' + rec.yearBuilt : '', rec.sqft ? rec.sqft + ' sqft' : '', rec.beds ? rec.beds + ' bed' : '', rec.baths ? rec.baths + ' bath' : ''].filter(Boolean).join(' &middot; ')}</div>
     <div class="prop-links">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${l.icon} ${esc(l.label)}</a>`).join('')}${userLinks.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">🔗 ${esc(l.label)}</a>`).join('')}</div>
