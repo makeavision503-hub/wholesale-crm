@@ -619,7 +619,8 @@ const ENT = {
     ]
   }
 };
-const UI = { prospects: { q: '', f: '', sort: null, dir: 1 }, deals: { q: '', f: '', sort: null, dir: 1 }, sellers: { q: '', f: '', sort: null, dir: 1 }, buyers: { q: '', f: '', sort: null, dir: 1 } };
+const UI = { prospects: { q: '', f: 'active', sort: null, dir: 1 }, deals: { q: '', f: '', sort: null, dir: 1 }, sellers: { q: '', f: '', sort: null, dir: 1 }, buyers: { q: '', f: '', sort: null, dir: 1 } };
+// 'active' is a virtual filter: show all non-Dead prospects
 let tab = 'dashboard';
 
 /* ---------- cell formatting ---------- */
@@ -678,6 +679,20 @@ function renderDashboard() {
   const deadlines = open.filter(d => d.daysLeft != null).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 8);
   const followups = S.sellers.map(sellerView).filter(s => s.followDue).sort((a, b) => a.nextFollow.localeCompare(b.nextFollow)).slice(0, 8);
   const pros = S.prospects.map(prospectView).filter(p => OPEN_P(p.status));
+  // Quick wins: active prospects with a phone number and decent fee room, within 90-day window or no auction (code violations)
+  const D90 = addDays(90);
+  const quickWins = pros.filter(p => {
+    const hasPhone = !!(p.phone || '').trim();
+    const feeRoom = (p.mao != null && p.owed != null) ? p.mao - p.owed : null;
+    const goodFee = feeRoom == null || feeRoom >= 40000;
+    const inWindow = !p.saleDate || p.saleDate <= D90;
+    return hasPhone && goodFee && inWindow;
+  }).sort((a, b) => {
+    // sort by: has phone > fee room desc
+    const feeA = (a.mao != null && a.owed != null) ? a.mao - a.owed : 0;
+    const feeB = (b.mao != null && b.owed != null) ? b.mao - b.owed : 0;
+    return feeB - feeA;
+  }).slice(0, 6);
   const wk = addDays(-7);
   const touches7 = S.prospects.reduce((a, p) => a + (p.log || []).filter(l => l.date >= wk).length, 0);
   const workList = pros.filter(p => p.followDue || p.touches === 0 || (p.daysToSale != null && p.daysToSale >= 0 && p.daysToSale <= 14)).sort((a, b) => (b.followDue - a.followDue) || ((a.daysToSale ?? 9999) - (b.daysToSale ?? 9999))).slice(0, 8);
@@ -690,14 +705,23 @@ function renderDashboard() {
   const flagged = pros.filter(p => p.flags.length).length + open.filter(d => d.flags.length).length;
   const topBuyers = S.buyers.map(buyerView).filter(b => b.closedDeals > 0).sort((a, b) => b.closedDeals - a.closedDeals).slice(0, 5);
 
+  const callReady = pros.filter(p => !!(p.phone || '').trim()).length;
+  const within90 = pros.filter(p => !p.saleDate || p.saleDate <= D90).length;
   $('#view').innerHTML = `
+    <div style="background:#0f766e;color:#fff;border-radius:12px;padding:10px 16px;margin-bottom:14px;font-weight:700;font-size:14px;letter-spacing:.03em">
+      🎯 FOCUS: 30–60 Day Deals · 90 Day Max — Call-ready leads first
+    </div>
     <div class="kpis">
-      ${kpi('Active deals', open.length)}${kpi('Under contract', uc)}${kpi('Fees earned', money(earned) || '$0')}
-      ${kpi('Pipeline fees', money(pipeline) || '$0')}${kpi('Deadlines ≤ 7 days', urgent)}
-      ${kpi('Addresses to work', pros.length)}${kpi('Touches (7 days)', touches7)}${kpi('Auctions ≤ 14 days', auct14)}${kpi('Compliance flags', flagged)}
-      ${kpi('Active buyers', activeBuyers)}${kpi('Open seller leads', leads)}
+      ${kpi('Quick wins (call now)', quickWins.length)}${kpi('Call-ready leads', callReady)}${kpi('Active deals', open.length)}
+      ${kpi('Under contract', uc)}${kpi('Pipeline fees', money(pipeline) || '$0')}${kpi('Fees earned', money(earned) || '$0')}
+      ${kpi('In 90-day window', within90)}${kpi('Compliance flags', flagged)}${kpi('Active buyers', activeBuyers)}
     </div>
     ${(!S.deals.length && !S.sellers.length && !S.buyers.length && !S.prospects.length) ? `<div class="card"><h2>Welcome</h2><p class="note">Nothing here yet. Add a seller lead, a buyer, or a deal. Or <a href="#" data-act="sample">load example data</a> to see how it works. Your data is stored in this browser, so download a backup from Settings now and then.</p></div>` : ''}
+    <div class="card" style="border:2px solid #0f766e;margin-bottom:16px"><h2 style="color:#0f766e">⚡ Quick Wins — Call This Week</h2><div class="list">${quickWins.length ? quickWins.map(p => {
+      const feeRoom = (p.mao != null && p.owed != null) ? p.mao - p.owed : null;
+      const badge = p.leadType === 'Code Violation' ? '🚨 Code Viol.' : p.saleDate ? '⏰ Foreclosure' : '📋 Lead';
+      return `<div class="row" data-open="prospects:${p.id}"><span><b>${esc(p.address)}</b><br><small>${esc(p.owner || '')} · ${badge} · 📞 ${esc(p.phone || 'no phone')}</small></span><span class="ok">${feeRoom != null ? money(feeRoom) + ' room' : 'check math'}</span></div>`;
+    }).join('') : '<div class="empty">No call-ready leads yet. Add phone numbers to your prospects.</div>'}</div></div>
     <div class="grid2">
       <div class="card"><h2>Addresses: reach out next</h2><div class="list">${workList.length ? workList.map(p => `<div class="row" data-open="prospects:${p.id}"><span>${esc(p.address)}<br><small>${esc(p.owner || p.leadType || '')} · 📞${p.calls || 0} 💬${p.texts || 0} ✉️${p.mailers || 0}</small></span><span>${p.followDue ? '<span class="bad">Due ' + esc(fdate(p.nextFollow)) + '</span>' : p.touches === 0 ? '<span class="warn">Not contacted</span>' : cell('days', p.daysToSale)}</span></div>`).join('') : '<div class="empty">No addresses waiting on outreach.</div>'}</div></div>
       <div class="card"><h2>Foreclosure auctions</h2><div class="list">${auctions.length ? auctions.map(a => `<div class="row" data-open="${a.ent}:${a.id}"><span>${esc(a.address)}<br><small>${a.kind} · ${a.beats == null ? 'no payoff data' : a.beats ? 'MAO beats payoff' : 'Payoff exceeds MAO'}</small></span><span>${cell('days', a.days)}</span></div>`).join('') : '<div class="empty">No sale dates entered.</div>'}</div></div>
@@ -712,7 +736,8 @@ function renderDashboard() {
 function filteredRows(ent) {
   const E = ENT[ent], u = UI[ent];
   let rows = S[ent].map(E.view);
-  if (u.f) rows = rows.filter(r => r.status === u.f);
+  if (u.f === 'active') rows = rows.filter(r => OPEN_P ? OPEN_P(r.status) : r.status !== 'Dead');
+  else if (u.f) rows = rows.filter(r => r.status === u.f);
   if (u.q) {
     const q = u.q.toLowerCase();
     rows = rows.filter(r => Object.values(r).some(v => typeof v === 'string' && v.toLowerCase().includes(q)));
@@ -737,10 +762,14 @@ function tableHTML(ent) {
 }
 function renderList(ent) {
   const E = ENT[ent], u = UI[ent];
+  const activeToggle = ent === 'prospects'
+    ? `<button class="btn${u.f === 'active' ? ' pri' : ''}" data-act="active-only">Active only</button><button class="btn${u.f === '' ? ' pri' : ''}" data-act="show-all">Show all</button>`
+    : '';
   $('#view').innerHTML = `
     <div class="toolbar">
       <input type="search" id="q" placeholder="Search ${E.plural.toLowerCase()}…" value="${esc(u.q)}">
       <select id="fstat"><option value="">All statuses</option>${E.statuses.map(s => `<option ${u.f === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+      ${activeToggle}
       <button class="btn pri" data-act="add">+ Add ${E.label.toLowerCase()}</button>
       <button class="btn" data-act="csv">Export CSV</button>
     </div>
@@ -1003,6 +1032,8 @@ document.addEventListener('click', e => {
     case 'convert': convertProspect(); break;
     case 'del': deleteRecord(); break;
     case 'csv': exportCSV(tab); break;
+    case 'active-only': UI[tab].f = 'active'; UI[tab].q = ''; renderList(tab); break;
+    case 'show-all': UI[tab].f = ''; UI[tab].q = ''; renderList(tab); break;
     case 'backup': backup(); break;
     case 'restore': $('#importFile').click(); break;
     case 'sample': e.preventDefault(); loadSample(); break;
